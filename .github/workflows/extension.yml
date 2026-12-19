@@ -27,7 +27,7 @@ jobs:
   extension:
     permissions:
       contents: write
-    uses: Parareal-Systems/.github/.github/workflows/blender-extension.yml@blender-extension
+    uses: Parareal-Systems/.github/.github/workflows/blender-extension.yml@main
     with:
       tests: |
         "$BLENDER" -b --factory-startup --python-exit-code 1 --python tests/modelling_check.py -- room basics
