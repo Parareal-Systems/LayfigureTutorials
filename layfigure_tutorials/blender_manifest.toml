@@ -1,0 +1,19 @@
+schema_version = "1.0.0"
+
+id = "layfigure_tutorials"
+version = "0.1.0"
+name = "Layfigure Tutorials"
+tagline = "Step-by-step Layfigure and Blender modelling tutorials"
+maintainer = "Layfigure project"
+type = "add-on"
+# Blender 5.3: the pages follow its menus and the rolling pin starts from its Quad Sphere (new in 5.3); the
+# character tutorials also select pose bones (PoseBone.select, new in 5.0)
+blender_version_min = "5.3.0"
+license = ["SPDX:GPL-3.0-or-later"]
+tags = ["Animation", "Rigging", "Modeling", "Sculpt", "Paint", "Lighting", "Render", "Physics"]
+
+[permissions]
+files = "Save the sample scene, renders and reference images"
+
+[build]
+paths_exclude_pattern = ["__pycache__/", "*.pyc", "/.git/", "cli.py"]
