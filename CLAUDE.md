@@ -108,6 +108,7 @@ LAYFIGURE_LIBRARY=$L blender -b samples/weekend.blend --python layfigure_tutoria
 
 ## Conventions
 
+- Open work is in `TODO.md`: tick or remove an item in the commit that settles it.
 - The tutorials must work with Genesis 9 Starter Essentials alone, and without a voice server.
 - A change in behaviour ships with its docs in the same commit: the matching README bullet and the page in `docs/`.
 - A fix to Do It for Me gets a case in `tests/tutorial_edges_check.py`.
