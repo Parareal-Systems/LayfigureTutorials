@@ -26,6 +26,9 @@ installed and enabled in a throwaway profile, with `LAYFIGURE_LIBRARY` set to `~
 profile is not touched, and the throwaway one is deleted when Blender closes. `tools/try_in_blender.sh <zip>...` opens
 a session for zips you already have.
 
+The repository's Releases have the zip ready-built. To publish a new one, raise `version` in
+`layfigure_tutorials/blender_manifest.toml`: the pipeline releases it when that reaches `main`.
+
 Install the zip from Blender: Preferences > Get Extensions > Install from Disk. It needs Blender 5.3 or newer (see
 Known limits).
 
