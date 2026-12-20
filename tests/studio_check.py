@@ -1,4 +1,4 @@
-"""Studio tutorials (lighting, Iray to Cycles): every page's Do It for Me runs in order, on its own and twice in a row;
+"""Studio tutorials (lighting, Iray to Cycles, Iray textures, shots by mood): every page's Do It for Me runs in order, on its own and twice in a row;
 each tutorial's finished result passes its own check(); on a character of your own, the pages light yours and load no
 other; with two characters in the study room (another tutorial's lights), the pages stay on the selected one and
 switch the room's lights off, and selecting the other moves every piece to her: each sits round her where it sat round
@@ -9,12 +9,16 @@ the ghost light in it off, and with its camera icon off, or that of a collection
 tutorial's last page switches that camera icon on again; the study room's last pages switch its sun and window light on
 again; Kat deleted and a Genesis 9 loaded in her place, which gets her rig's name, is another character: every piece
 goes round her; Kat's skin preset paints her body; your copy of the studio world is kept; with the output on Video,
-both render pages still set PNG. Needs the content library with Genesis 9 Starter Essentials (prints SKIP without it).
+every render page still sets PNG; what the textures and shots tutorials put beside her is put away by the others and
+comes back on their own pages; a darkened Exposure or False Color the shots tutorial left is put back, yours is not; the
+dim shot, rendered, is mostly dark with a bright part, the turned-down one is dark all over; the textures pages give the
+same leather whichever page came before; the framing buttons move only the Shot Camera. Needs the content library with Genesis 9 Starter Essentials (prints SKIP without it).
 
     LAYFIGURE_LIBRARY=~/LayfigureLibrary blender -b --factory-startup --python-exit-code 1 \
-        --python tests/studio_check.py [-- KEY ...]
+        --python tests/studio_check.py [-- NAME ...]
 
-KEY: studio_light, studio_iray; none means both.
+NAME: a tutorial (studio_light, studio_iray, studio_textures, studio_shots), two_characters or an edge case (see EDGES);
+none means all. To run parts at the same time, give each its own LAYFIGURE_CACHE folder: they would write the same one.
 LAYFIGURE_TEST_OUT=dir   renders <key>.png of each finished tutorial through its camera (Cycles, small and quick)
 LAYFIGURE_TEST_PAGES=1   also renders <key>_pNN.png after each page (with LAYFIGURE_TEST_OUT)
 LAYFIGURE_TEST_FAST=1    only the in-order run
@@ -30,6 +34,7 @@ import tempfile
 import traceback
 
 import bpy
+import numpy as np
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path[:0] = [ROOT, os.environ.get("LAYFIGURE_PATH") or os.path.join(os.path.dirname(ROOT), "Layfigure")]
@@ -43,6 +48,7 @@ from layfigure.bl import common, duplicate  # noqa: E402
 from layfigure_tutorials import studio, tutorials  # noqa: E402
 from layfigure_tutorials.modelling import kit, room_render  # noqa: E402
 from layfigure_tutorials.studio import figure as fig, studio_iray as si, studio_light as sl  # noqa: E402
+from layfigure_tutorials.studio import studio_shots as ss, studio_textures as st  # noqa: E402
 import tutorial_pages as tp  # noqa: E402
 
 args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
@@ -50,9 +56,7 @@ OUT = os.environ.get("LAYFIGURE_TEST_OUT")
 PER_PAGE = bool(os.environ.get("LAYFIGURE_TEST_PAGES"))
 FAST = bool(os.environ.get("LAYFIGURE_TEST_FAST"))
 by_key = {m.KEY: m for m in studio.MODULES}
-unknown = [a for a in args if a not in by_key]
-assert not unknown, f"no studio tutorial called {unknown}: {sorted(by_key)}"
-mods = [by_key[a] for a in args] if args else studio.MODULES
+mods = [by_key[a] for a in args if a in by_key] if args else studio.MODULES
 
 if common.get_library().resolve(f"{fig.LIB}/Genesis 9.duf") is None:
     print("STUDIO SKIP: Genesis 9 Starter Essentials is not in the content library (LAYFIGURE_LIBRARY)")
@@ -103,8 +107,8 @@ def select(a):
 
 def lit_round(a, where):
     """Every studio piece of ours was made for `a`: the camera (focused on her), the lights pointing at her."""
-    cam = bpy.data.objects[fig.CAMERA]
-    assert bpy.context.scene.camera is cam and fig.made_for(cam, a), \
+    cam = bpy.context.scene.camera
+    assert kit.mine(cam) and cam.name in (fig.CAMERA, ss.CAMERA) and fig.made_for(cam, a), \
         f"{where}: the camera was made for {cam.get(fig.MADE_FOR)}, not {a.name}"
     assert not cam.data.dof.use_dof or cam.data.dof.focus_object is a, f"{where}: the camera focuses on another"
     for o in fig.collection().objects:
@@ -113,7 +117,7 @@ def lit_round(a, where):
             assert all(c.target is a for c in o.constraints if c.type == "TRACK_TO"), f"{where}: {o.name} points away"
 
 
-PIECES = [fig.CAMERA] + [n for n in sl.OBJECTS + si.OBJECTS if n != fig.CAMERA]
+PIECES = [fig.CAMERA] + [n for m in studio.MODULES for n in m.OBJECTS if n != fig.CAMERA]
 
 
 def placed(a):
@@ -336,12 +340,14 @@ def her_name_again():
     select(b)
     tp.run(sl, last(sl))
     sl.check()                          # (its lights point at her; the Iray tutorial's ghost light is off)
-    tp.run(si, last(si))
+    for mod in studio.MODULES[1:]:
+        tp.run(mod, last(mod))
+        mod.check()
     lit_round(b, "each tutorial's last page")
     got = placed(b)
     for n in PIECES:                    # (and every piece built round her from scratch)
         kit.remove_tree(bpy.data.objects[n])
-    for mod in (sl, si):
+    for mod in studio.MODULES:
         tp.run(mod, last(mod))
     same_place(placed(b), got, "Kat deleted, a Genesis 9 in her place")
     figures = [o for o in bpy.data.objects if fig.is_figure(o)]
@@ -428,15 +434,141 @@ def render_pages_on_video():
     tp.fresh()
     character()
     im = bpy.context.scene.render.image_settings
-    for mod in (sl, si):
+    for mod in studio.MODULES:
         im.media_type, im.file_format = "VIDEO", "FFMPEG"
         said(mod, mod.RENDER)                   # (tp.run: a page that fails fails the case)
         got = (im.media_type, im.file_format)
         assert got == ("IMAGE", "PNG"), f"{mod.KEY}'s render page leaves the output on {got}"
 
 
+def put_away_and_back():
+    """The textures tutorial's swatches and the shots tutorial's lamp stand in the picture beside her: the other studio
+    tutorials hide them, in renders too, and name them; their own tutorial's last page shows them again. One of yours
+    with such a name is left alone. The shots' lights go off on the lighting tutorial's dark page."""
+    tp.fresh()
+    character()
+    said(st, st.RENDER)
+    for mod in (sl, si, ss):
+        said(st, st.RENDER)
+        assert all(lights(bpy.data.objects[n]) for n in fig.SWATCHES), f"not back before {mod.KEY}"
+        line = said(mod, mod.START)
+        left = [n for n in fig.SWATCHES if lights(bpy.data.objects[n])]
+        assert not left and all(n in line for n in fig.SWATCHES), f"{mod.KEY} leaves {left}, or does not say: {line!r}"
+    st.page(st.RENDER)()
+    st.check()
+    for mod in (sl, si, st):
+        said(ss, ss.PRACTICAL)
+        assert lights(bpy.data.objects[ss.LAMP]), "the lamp is off on its own page"
+        said(mod, mod.START)
+        assert not lights(bpy.data.objects[ss.LAMP]), f"{mod.KEY} leaves the shots' lamp in its picture"
+    said(ss, ss.RENDER)
+    said(sl, sl.DARK)
+    assert not any(lights(bpy.data.objects[n]) for n in ss.LIGHTS), "the dark page leaves a shots light on"
+    kit.remove_tree(bpy.data.objects[ss.LAMP])
+    yours = bpy.data.objects.new(ss.LAMP, bpy.data.meshes.new("yours"))
+    bpy.context.scene.collection.objects.link(yours)
+    said(si, si.START)
+    assert yours.name == ss.LAMP and lights(yours), "your own Shot Lamp was put away"
+
+
+def view_put_back():
+    """The shots tutorial darkens the Exposure (page 2) and shows False Color (page 4). Every other studio tutorial's
+    pages start from AgX and Exposure 0 again; an Exposure of yours is left alone."""
+    tp.fresh()
+    character()
+    v = bpy.context.scene.view_settings
+    for mod in (sl, si, st):
+        for p, is_off in ((ss.MUDDY, lambda: v.exposure < -3), (ss.MEASURE, lambda: v.view_transform == "False Color")):
+            said(ss, p)
+            assert is_off(), f"the shots tutorial's page {p} does not change the view"
+            said(mod, mod.START)
+            assert (v.view_transform, v.exposure) == ("AgX", 0.0), f"{mod.KEY}: {v.view_transform}, {v.exposure}"
+    v.exposure = 1.5
+    said(sl, sl.START)
+    assert v.exposure == 1.5, "your own Exposure was changed"
+
+
+def dim_not_dark():
+    """What the shots tutorial is about, measured on small renders (display brightness, 0 to 1): the low key and lamp
+    shots are dark over most of the picture and still have a bright part; the ordinary portrait with its Exposure turned
+    down has none; high key is bright over most of it."""
+    tp.fresh()
+    figure = fig.figure()                       # (Kat, with her skin)
+    folder = OUT or tempfile.mkdtemp(prefix="studio_check_")
+    got = {}
+    for p in (ss.MUDDY, ss.LOW, ss.PRACTICAL, ss.HIGH):
+        tp.run(ss, p - 1)
+        if p == ss.PRACTICAL:                   # (her face has to do it, not the lamp)
+            bpy.data.objects[ss.LAMP].visible_camera = False
+        path = os.path.join(folder, f"dim_{p:02d}.png")
+        picture(path)
+        img = bpy.data.images.load(path)
+        px = np.empty(len(img.pixels), np.float32)
+        img.pixels.foreach_get(px)
+        bpy.data.images.remove(img)
+        y = np.sort(px.reshape(-1, 4)[:, :3] @ np.array([0.2126, 0.7152, 0.0722], np.float32))
+        got[p] = float(y[len(y) // 2]), float(y[int(len(y) * 0.98)])
+    if not OUT:
+        shutil.rmtree(folder, ignore_errors=True)
+    print("  brightness (middle, brightest 2%):", {p: tuple(round(x, 2) for x in g) for p, g in got.items()})
+    assert fig.find() is figure
+    for p in (ss.LOW, ss.PRACTICAL):
+        assert got[p][0] < 0.3 and got[p][1] > 0.5, f"page {p} is not dim with a bright part: {got[p]}"
+    assert got[ss.MUDDY][1] < 0.3, f"the turned-down portrait has a bright part: {got[ss.MUDDY]}"
+    assert got[ss.HIGH][0] > 0.5, f"high key is not bright: {got[ss.HIGH]}"
+
+
+def textures_back_and_forth():
+    """The leather and the light are as the page has them, whichever page came before: back on the Base Color page the
+    leather has no bump and the light is in front; the last page straight after that has all of it."""
+    tp.fresh()
+    character()
+
+    def state():
+        kinds = {n.type for n in bpy.data.objects[st.LEATHER].material_slots[0].material.node_tree.nodes}
+        a = fig.find()
+        bpy.context.view_layer.update()
+        x = (fig.frame(a).inverted() @ bpy.data.objects[st.LIGHT].matrix_world.translation).x
+        return "BUMP" in kinds, abs(x) > 1
+    for p, want in ((st.COLOUR, (False, False)), (st.RENDER, (True, True)), (st.COLOUR, (False, False)),
+                    (st.BUMP, (True, False)), (st.METALS, (True, True))):
+        said(st, p)
+        assert state() == want, f"page {p}: bump and light at the side are {state()}, not {want}"
+
+
+def framing_buttons():
+    """The framing page's buttons frame the Shot Camera from as far away, and with the lens, as they say; the lights
+    and the Studio Camera stay as they are. With no character in the scene, they say so."""
+    tp.fresh()
+    buttons = ss.PAGES[ss.FRAMING - 1]["actions"]
+    try:
+        buttons[0][2]()
+    except RuntimeError as e:
+        assert "no character" in str(e), e
+    else:
+        raise AssertionError("with no character, the button does nothing and says nothing")
+    a = character()
+    said(sl, sl.START)
+    said(ss, ss.FRAMING)
+    bpy.context.view_layer.update()
+    others = {n: bpy.data.objects[n].matrix_world.copy() for n in (*ss.LIGHTS, fig.CAMERA)}
+    for (label, _icon, press), frame in zip(buttons, ("close", "portrait", "medium", "full")):
+        press()
+        bpy.context.view_layer.update()
+        cam = bpy.context.scene.camera
+        lens, distance, *_r = ss.FRAMES[frame]
+        at = fig.frame(a).inverted() @ cam.matrix_world.translation - fig.face(a)
+        assert cam.name == ss.CAMERA and cam.data.lens == lens and abs(-at.y - distance) < 0.01, (label, at)
+    moved = [n for n, m in others.items() if (bpy.data.objects[n].matrix_world.translation - m.translation).length > 1e-4]
+    assert not moved, f"the buttons moved {moved}"
+
+
 EDGES = [other_lights_off, studio_collection_off, room_lights_back, her_name_again, kat_skin_on_her_body,
-         studio_world_copy_kept, render_pages_on_video]
+         studio_world_copy_kept, render_pages_on_video, put_away_and_back, view_put_back, dim_not_dark,
+         textures_back_and_forth, framing_buttons]
+names = [*by_key, two_characters.__name__, *(c.__name__ for c in EDGES)]
+unknown = [a for a in args if a not in names]
+assert not unknown, f"nothing called {unknown}: {names}"
 
 fails = []
 for mod in mods:
@@ -448,14 +580,14 @@ for mod in mods:
     except Exception as e:                  # noqa: BLE001 - every tutorial is checked, failures listed at the end
         traceback.print_exc()
         fails.append(f"{mod.KEY}: {e}")
-if not FAST:
-    print(f"== two characters: {', '.join(m.KEY for m in mods)}")
+if not FAST and (not args or two_characters.__name__ in args):
+    print(f"== two characters: {', '.join(m.KEY for m in studio.MODULES)}")
     try:
-        two_characters(mods)
+        two_characters(studio.MODULES)
     except Exception as e:                  # noqa: BLE001
         traceback.print_exc()
         fails.append(f"two characters: {e}")
-for case in EDGES if not FAST else ():
+for case in [c for c in EDGES if not args or c.__name__ in args] if not FAST else ():
     print(f"== {case.__name__}")
     try:
         case()

@@ -128,6 +128,7 @@ def page(stage):
     def do():
         a = fig.figure()
         cam = fig.camera(a, dof=stage >= DOF)
+        fig.put_away(OBJECTS)
         fig.cycles(PREVIEW)
         if stage >= DOME:
             _world()

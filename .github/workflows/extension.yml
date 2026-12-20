@@ -1,4 +1,6 @@
 # Builds the add-on, checks that Blender can install and load it, and publishes every new version as a release.
+# When the add-on changes on main and its version is already out, the next patch version is committed first and released.
+# For a bigger step (0.2.0, 1.0.0), set "version" in blender_manifest.toml yourself in the pull request.
 # These are the checks that work without a DAZ content library; studio_check and sample_scene_check need one.
 
 name: Extension
@@ -9,6 +11,7 @@ on:
     paths: &paths
       - ".github/workflows/extension.yml"
       - "build.sh"
+      - "tools/next_version.sh"
       - "layfigure_tutorials/**"
       - "tests/**"
   pull_request:
@@ -24,13 +27,49 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  version:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      actions: write
+    outputs:
+      raised: ${{ steps.raise.outputs.raised }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Raise the version if it is already out
+        id: raise
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          next="$(tools/next_version.sh)"
+          if [ -z "$next" ]; then
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -qam "Version $next"
+          git push -q origin HEAD:main
+          # A push with this token starts no run by itself, and this run would build the commit before it
+          gh workflow run extension.yml --ref main
+          echo "raised=$next" >> "$GITHUB_OUTPUT"
+          echo "Version $next is on main; the run started for it builds and publishes it." >> "$GITHUB_STEP_SUMMARY"
+
   extension:
+    needs: version
+    # Skipped on pull requests, the version job does not hold this one back
+    if: ${{ !cancelled() && needs.version.result != 'failure' && !needs.version.outputs.raised }}
     permissions:
       contents: write
     uses: Parareal-Systems/.github/.github/workflows/blender-extension.yml@main
     with:
       tests: |
         "$BLENDER" -b --factory-startup --python-exit-code 1 --python tests/modelling_check.py -- room basics
+        "$BLENDER" -b --factory-startup --python-exit-code 1 --python tests/modelling_check.py -- physics
         "$BLENDER" -b --factory-startup --python-exit-code 1 --python tests/modelling_check.py -- kitchen
         "$BLENDER" -b --factory-startup --python-exit-code 1 --python tests/modelling_check.py -- character
         "$BLENDER" -b --factory-startup --python-exit-code 1 --python tests/tutorial_edges_check.py

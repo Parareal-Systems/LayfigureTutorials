@@ -151,6 +151,15 @@ introduces Blender itself: the windows, moving around, selecting and the three t
 | **Bevels** | Edge and vertex bevels by hand; the Bevel modifier's Amount, Segments, limit methods (angle, weight, vertex group), profiles and presets, Clamp Overlap, Harden Normals; the unapplied-scale trap |
 | **Subdivision surfaces** | Levels, Catmull-Clark or Simple, the cage; holding edges with support loops, creases and bevels; poles, triangles and n-gons; knife cuts; applying |
 
+## Physics and cloth (after the basics)
+
+| Tutorial | What you learn |
+| --- | --- |
+| **1. Things that fall and bump (rigid bodies)** | Active and Passive; collision shapes; mass, friction, bounciness, damping; a pile that waits; a gate you animate; substeps and iterations; baking to keyframes |
+| **2. Cloth in depth** | How many points; silk, denim and leather; pins that move (a curtain); wind and turbulence (a flag); sewing and pressure (a pillow); a detailed banner carried by a simple one (Surface Deform); curing common faults; baking |
+
+Do the kitchen's tablecloth first if cloth is new to you. The second tutorial's pages each build one experiment.
+
 ## A kitchen, piece by piece
 
 Each tutorial makes one piece and stands on its own.

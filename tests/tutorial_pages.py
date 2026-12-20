@@ -114,7 +114,8 @@ def shift_d(o):
             if slot is not None and ad.action_slot is None:
                 ad.action_slot = next((s for s in ad.action.slots if s.identifier == slot.identifier), None)
     for coll in o.users_collection:
-        coll.objects.link(c)
+        if c.name not in coll.objects:          # (a copy of a rigid body is already in the Rigid Body World's)
+            coll.objects.link(c)
     return c
 
 

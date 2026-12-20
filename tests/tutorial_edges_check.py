@@ -39,7 +39,8 @@ args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 OUT = os.environ.get("LAYFIGURE_TEST_OUT") or tempfile.mkdtemp(prefix="tutorial_edges_")
 MODS = {m.KEY: m for m in modelling.MODULES}
 GROUP = {m.KEY: g for g, _h, mods in modelling.GROUPS for m in mods}
-COLLECTION = {"room": "Study Room", "basics": "Modelling Basics", "kitchen": "Kitchen", "character": ch.COLL}
+COLLECTION = {"room": "Study Room", "basics": "Modelling Basics", "physics": "Physics", "kitchen": "Kitchen",
+              "character": ch.COLL}
 
 
 # -- running pages and buttons -------------------------------------------------------------------------------------
@@ -2449,6 +2450,25 @@ def tutorials_manifest_minimum():
     assert not refused(bpy.app.version), f"this Blender {bpy.app.version} refuses it"
 
 
+def your_rigid_bodies_kept():
+    """Rigid bodies of yours in the scene, with a longer cache and more careful settings: the rigid body tutorial's pages
+    use your Rigid Body World, never make it shorter or rougher, and its Bake to Keyframes page turns only its own into
+    keyframes."""
+    fresh()
+    bpy.ops.mesh.primitive_cube_add(size=0.3, location=(0, 1.6, 1))
+    yours = bpy.context.object
+    yours.name = "My Crate"
+    bpy.ops.rigidbody.object_add(type="ACTIVE")
+    w = bpy.context.scene.rigidbody_world
+    w.point_cache.frame_end, w.substeps_per_frame, w.solver_iterations = 400, 60, 50
+    for page in (2, 5, 7, 8):
+        done("physics_bodies", page)
+        w = bpy.context.scene.rigidbody_world
+        got = w.point_cache.frame_end, w.substeps_per_frame, w.solver_iterations
+        assert got == (400, 60, 50), f"page {page} changed your world: {got}"
+        assert yours.rigid_body is not None and yours.animation_data is None, f"page {page} changed your crate"
+
+
 CASES = [replace_rig_all_or_nothing, replace_body_all_or_nothing, replace_your_rig_all_or_nothing,
          replace_rig_with_character_excluded, replace_rig_fails_with_character_excluded, replace_rig_in_tweak_mode,
          replace_fails_linking, replace_with_library_mesh,
@@ -2473,7 +2493,7 @@ CASES = [replace_rig_all_or_nothing, replace_body_all_or_nothing, replace_your_r
          materials_kept_room, materials_kept_kitchen, materials_kept_hat, images_kept_in_our_materials,
          other_data_kept, colour_room_keeps_yours, linked_data_left_alone,
          legacy_tags_copy_kept, legacy_tags_numbered_pieces_ours,
-         room_camera_is_scene_camera,
+         room_camera_is_scene_camera, your_rigid_bodies_kept,
          tutorials_manifest_minimum]
 chosen = [c for c in CASES if not args or any(c.__name__.startswith(a) for a in args)]
 assert chosen, f"no case called {args}: {[c.__name__ for c in CASES]}"

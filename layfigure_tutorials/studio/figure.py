@@ -28,6 +28,10 @@ LENS = 85                       # mm: a portrait lens (no wide-angle stretching 
 DISTANCE = 1.7                  # m from her face: head and shoulders fill the 4:5 picture
 WIDTH, HEIGHT = 1080, 1350      # a 4:5 portrait picture
 
+GLOWING = ("Studio Ghost Light", "Shot Lamp")       # (meshes that light her: the Iray tutorial's, the shots tutorial's)
+SWATCHES = ("Swatch Leather", "Swatch Metal", "Swatch Coat", "Swatch Lace")    # (the textures tutorial's, beside her)
+VIEW = "studio_view"            # (on the scene: the shots tutorial has changed how its pictures are shown)
+
 LIB = "/People/Genesis 9"
 KAT = [f"{LIB}/Anatomy/Daz Originals/Base Anatomy/{p}.duf"
        for p in ("Genesis 9 Eyes", "Genesis 9 Mouth", "Genesis 9 Eyelashes")] + [
@@ -274,21 +278,24 @@ def point_at(o, a):
 
 
 # -- the camera -----------------------------------------------------------------------------------------------------
-def camera(a, dof=None):
+def camera(a, dof=None, name=CAMERA, lens=LENS, distance=DISTANCE, up=-0.02, aim=-0.13, again=False):
     """The portrait camera: 85 mm, 1.7 m in front of her face, framing her head and shoulders (4:5). Built again when
     it is missing, not ours, or was made for another figure (see made_for); then made the scene camera, the picture
-    1080 x 1350. dof: True or False switches depth of field on (focused on her eye) or off; None leaves it as it is."""
-    o = bpy.data.objects.get(CAMERA)
-    if not (kit.mine(o) and o.type == "CAMERA" and made_for(o, a)):
+    1080 x 1350. dof: True or False switches depth of field on (focused on her eye) or off; None leaves it as it is.
+    The shots tutorial has one of its own (name), framed as each page says (lens, distance from her face, how far above
+    her face it is and it looks, in metres; again: built again). What the shots tutorial changed in how the picture is
+    shown is put back (see plain_view); its pages set it after this."""
+    o = bpy.data.objects.get(name)
+    if again or not (kit.mine(o) and o.type == "CAMERA" and made_for(o, a)):
         def build():
-            cam = bpy.data.cameras.new(CAMERA)
-            cam.lens, cam.sensor_fit = LENS, "AUTO"
+            cam = bpy.data.cameras.new(name)
+            cam.lens, cam.sensor_fit = lens, "AUTO"
             cam.clip_start, cam.clip_end = 0.05, 100.0
             f = face(a)
-            at = place(a, f + Vector((0, -DISTANCE, -0.02)))
-            return kit.new_object(CAMERA, cam, collection(), location=at,
-                                  rotation=look_from(at, place(a, f + Vector((0, 0, -0.13)))))
-        o = kit.put(CAMERA, build)
+            at = place(a, f + Vector((0, -distance, up)))
+            return kit.new_object(name, cam, collection(), location=at,
+                                  rotation=look_from(at, place(a, f + Vector((0, 0, aim)))))
+        o = kit.put(name, build)
     _mark(o, a)                                 # (with her Layfigure id, once she has one)
     if dof is not None:
         focus(o, a, dof)
@@ -296,7 +303,18 @@ def camera(a, dof=None):
     scene.camera = o
     r = scene.render
     r.resolution_x, r.resolution_y, r.resolution_percentage = WIDTH, HEIGHT, 100
+    plain_view()
     return o
+
+
+def plain_view():
+    """Color Management as the other tutorials expect it, once the shots tutorial has left its own (a darkened
+    Exposure, False Color): AgX, no Look, Exposure 0. Yours is left alone."""
+    scene = bpy.context.scene
+    if scene.get(VIEW):
+        v = scene.view_settings
+        v.view_transform, v.look, v.exposure = "AgX", "None", 0.0
+        del scene[VIEW]
 
 
 def focus(cam, a, on, fstop=2.8):
@@ -326,6 +344,48 @@ def cycles(preview_samples=32):
     cy = scene.cycles
     cy.preview_samples = preview_samples
     cy.use_preview_denoising = True
+
+
+def other_light(o, own):
+    """Is `o` a light that is not one of `own` (a tutorial's names): yours, another tutorial's (the study room's Room
+    Sun), or a mesh of another tutorial's that glows (GLOWING)? (One of yours with one of the tutorial's names, made by
+    hand on its page, is the one its later pages use.)"""
+    return o.name not in own and (o.type == "LIGHT" or o.name in GLOWING)
+
+
+def _switch_off(objs):
+    for o in objs:
+        kit.hide(o)
+        o.hide_render = True
+
+
+def _seen():
+    vl = bpy.context.view_layer
+    vl.update()                                 # (right after objects are removed it can list a stale entry)
+    return [o for o in vl.objects if o is not None and (o.visible_get() or not o.hide_render)]
+
+
+def hide_others(own):
+    """Every light in the view layer that is not one of `own` is hidden and left out of the render (Outliner: the eye
+    and the camera icon), and what another studio tutorial put beside her too (put_away). A page does it last, once its
+    pieces are in place: a collection switched on for them (the Studio collection, ticked again or its camera icon
+    switched on again) can hold another light, the ghost light too."""
+    others = [o for o in _seen() if other_light(o, own)]
+    _switch_off(others)
+    if others:
+        kit.say("Other lights are switched off (Outliner: click their eye and camera icons to switch them on again): "
+                + ", ".join(o.name for o in others) + ".")
+    put_away(own)
+
+
+def put_away(own=()):
+    """The other studio tutorials' pieces that stand in the picture beside her (the textures tutorial's swatches, the
+    shots tutorial's lamp) are hidden and left out of the render: not those of `own`, nor ones you made."""
+    props = [o for o in _seen() if o.name in (*SWATCHES, "Shot Lamp") and o.name not in own and kit.mine(o)]
+    _switch_off(props)
+    if props:
+        kit.say("Put away, as they are not part of this picture (Outliner: their eye and camera icons): "
+                + ", ".join(o.name for o in props) + ".")
 
 
 def rendered_view():
