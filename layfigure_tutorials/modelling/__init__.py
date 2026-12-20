@@ -15,7 +15,8 @@ from . import (basics_bevel, basics_kinds, basics_subdivision, char_body, char_c
                char_props, char_rig, char_sculpt, char_skin, kitchen_addons, kitchen_basket, kitchen_boards,
                kitchen_bowl, kitchen_breadbox, kitchen_chair, kitchen_cloth, kitchen_cookies, kitchen_fridge,
                kitchen_knife, kitchen_oven, kitchen_pin, kitchen_setup, kitchen_succulent, kitchen_table,
-               kitchen_teacup, kitchen_teapot, kitchen_tiles, kitchen_vase, room_box, room_mug, room_render,
+               kitchen_teacup, kitchen_teapot, kitchen_tiles, kitchen_vase, physics_bodies,
+               physics_cloth, room_box, room_mug, room_render,
                room_shell, room_sofa, room_vase)
 
 GROUPS = [
@@ -23,6 +24,8 @@ GROUPS = [
      [room_shell, room_sofa, room_mug, room_vase, room_box, room_render]),
     ("basics", "Modelling basics",
      [basics_kinds, basics_bevel, basics_subdivision]),
+    ("physics", "Physics and cloth (after the basics)",
+     [physics_bodies, physics_cloth]),
     ("kitchen", "A kitchen, piece by piece",
      [kitchen_addons, kitchen_setup, kitchen_tiles, kitchen_fridge, kitchen_oven, kitchen_table, kitchen_cloth,
       kitchen_chair, kitchen_breadbox, kitchen_cookies, kitchen_boards, kitchen_pin, kitchen_knife, kitchen_basket,

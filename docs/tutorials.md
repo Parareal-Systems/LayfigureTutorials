@@ -7,7 +7,7 @@ not install it. The tutorials in the Layfigure group need Layfigure installed to
 
 Open the 3D view's sidebar (**N**) and click the **Tutorials** tab.
 
-The tutorials are in groups: **Layfigure** (below) and four groups of plain Blender
+The tutorials are in groups: **Layfigure** (below) and five groups of plain Blender
 tutorials that need no content library, from a study room to a kitchen and a rigged, painted
 character (see
 [Modelling tutorials](modelling.md)). Click a group's name to open or close it.
@@ -33,6 +33,8 @@ The panels the pages talk about are in the main window's sidebar, **Layfigure** 
 | **Make a simple shirt and skirt** | Making clothes from the character's own body by hand: copying the skin, lifting it off, painting where it is held, a skirt from a cylinder, rigging it in and making it cloth |
 | **Light a character** | A portrait camera (85 mm); starting in the dark; a seamless backdrop; key, fill and rim lights pointed at the head with Track To (DAZ's Point At); soft and hard light; the key-to-fill ratio; colour temperature; a spot light on the background; rendering |
 | **From Iray to Cycles: a photoreal render** | Iray's settings in Blender: Cycles and EEVEE; the dome (an HDRI world, its strength and rotation); tone mapping (AgX, Look, Exposure, White Balance); render quality (samples, noise threshold, time limit, denoising); subsurface scattering for skin; a ghost light; depth of field focused on an eye; rendering and saving |
+| **Iray textures and the light that shows them** | Which Iray maps come across and which you add by hand; colour and Non-Color maps; roughness and glossiness; bump and normal maps; raking light; metal and reflections; top coat and dual lobe; cutout opacity |
+| **Shots and moods: dim but not too dark** | Why turning the exposure down fails; low key lighting; measuring with False Color; a lamp in the picture; moonlight; a silhouette; high key; golden hour; close-up to full length; rendering a dark picture |
 
 Everything the tutorials load comes with **Genesis 9 Starter Essentials**, free from DAZ: you need
 no other content. Only the sample scene's spoken line needs something more, a
@@ -73,6 +75,14 @@ skin, the base shirt and shorts and the Pixie Cut). As in the [modelling tutoria
 Blender has no Iray: Cycles is its photoreal renderer. The Iray tutorial names the DAZ setting
 each Blender setting stands in for (Environment Intensity and Dome Rotation, Burn Highlights and
 Crush Blacks, Max Samples and Rendering Converged Ratio, Post Denoiser, ghost lights).
+
+## Textures, and shots by mood
+
+These two follow the same rules. **Iray textures** holds four test swatches beside the character and never changes the
+character; **Save the Maps** writes their images into a *Swatches* folder in the output folder. **Shots and moods** sets
+every light on each page, so you can jump between moods to compare them; the framing page's buttons move its own camera
+only. The other studio tutorials hide the swatches and the lamp, and put Exposure and View Transform back after the shots
+tutorial has changed them (not when you changed them yourself).
 
 ## Simple shirt and skirt
 

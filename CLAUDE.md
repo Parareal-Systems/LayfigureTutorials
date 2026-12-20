@@ -13,11 +13,12 @@ changing a tutorial; "Known limits" lists what is deliberately missing. `docs/` 
 ./build.sh                      # build + validate dist/layfigure_tutorials-<ver>.zip, then open Blender with it and Layfigure in a throwaway profile
 ./build.sh --no-launch          # build + validate only
 L=~/LayfigureLibrary:~/LayfigureLibrary/dependencies
-# Modelling tutorials (no library needed); keys or groups (room, basics, kitchen, character), renders with LAYFIGURE_TEST_OUT
+# Modelling tutorials (no library needed); keys or groups (room, basics, physics, kitchen, character), renders with LAYFIGURE_TEST_OUT
 LAYFIGURE_TEST_OUT=/tmp/x LAYFIGURE_TEST_PAGES=1 blender -b --factory-startup --python-exit-code 1 --python tests/modelling_check.py -- kitchen_tiles
 # Tutorial edge cases, one case per fix (no library needed); case names or their start (replace_, save_), none for all
 blender -b --factory-startup --python-exit-code 1 --python tests/tutorial_edges_check.py -- replace_
-# Studio tutorials (lighting, Iray to Cycles: need Genesis 9 Starter Essentials); keys studio_light, studio_iray
+# Studio tutorials (need Genesis 9 Starter Essentials); studio_light, studio_iray, studio_textures, studio_shots, or a case.
+# Parts run at the same time need a LAYFIGURE_CACHE folder each
 LAYFIGURE_LIBRARY=$L blender -b --factory-startup --python-exit-code 1 --python tests/studio_check.py -- studio_light
 # The sample scene, without a voice server and with a stand-in for Parley
 LAYFIGURE_LIBRARY=$L blender -b --factory-startup --python-exit-code 1 --python tests/sample_scene_check.py -- quiet
@@ -112,5 +113,7 @@ LAYFIGURE_LIBRARY=$L blender -b samples/weekend.blend --python layfigure_tutoria
 - The tutorials must work with Genesis 9 Starter Essentials alone, and without a voice server.
 - A change in behaviour ships with its docs in the same commit: the matching README bullet and the page in `docs/`.
 - A fix to Do It for Me gets a case in `tests/tutorial_edges_check.py`.
+- The pipeline raises the patch version on `main` by itself. Set `version` in `blender_manifest.toml` only for a
+  bigger step, such as new tutorials (0.2.0).
 - Commit subjects are plain descriptions of user-visible behaviour, with several changes joined by commas or
   semicolons. Do not use conventional-commit prefixes.

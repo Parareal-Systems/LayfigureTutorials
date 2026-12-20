@@ -14,7 +14,6 @@ from mathutils import Vector
 
 from ..modelling import kit
 from . import figure as fig
-from .studio_iray import GHOST
 
 KEY = "studio_light"
 TITLE = "Light a character"
@@ -52,25 +51,13 @@ def _xyz(v):
 
 # -- the pieces -------------------------------------------------------------------------------------------------
 def _other_light(o):
-    """Is `o` a light that is not one of this tutorial's: yours, another tutorial's (the study room's Room Sun) or the
-    Iray tutorial's ghost light, a glowing plane? (One of yours with one of this tutorial's names, made by hand on its
-    page, is the one its later pages use.)"""
-    return (o.type == "LIGHT" and o.name not in OBJECTS) or o.name == GHOST
+    """Is `o` a light that is not one of this tutorial's (see figure.other_light)?"""
+    return fig.other_light(o, OBJECTS)
 
 
 def _hide_others():
-    """Every other light in the view layer is hidden and left out of the render (Outliner: the eye and the camera
-    icon). A page does it last, once its pieces are in place: a collection switched on for them (the Studio
-    collection, ticked again or its camera icon switched on again) can hold another light, the ghost light too."""
-    vl = bpy.context.view_layer
-    vl.update()                                 # (right after objects are removed it can list a stale entry)
-    others = [o for o in vl.objects if o is not None and _other_light(o) and (o.visible_get() or not o.hide_render)]
-    for o in others:
-        kit.hide(o)
-        o.hide_render = True
-    if others:
-        kit.say("Other lights are switched off (Outliner: click their eye and camera icons to switch them on again): "
-                + ", ".join(o.name for o in others) + ".")
+    """Every other light is switched off, as a page's last step (see figure.hide_others)."""
+    fig.hide_others(OBJECTS)
 
 
 def _world():
@@ -176,6 +163,7 @@ def page(stage):
     def do():
         a = fig.figure()
         fig.camera(a)
+        fig.put_away(OBJECTS)
         if stage >= DARK:
             fig.cycles()
             _world()

@@ -3,11 +3,12 @@
 A Blender 5.3 extension with step-by-step tutorials, each in a window of its own with the steps, the keys and a
 **Do It for Me** button:
 
-- **Layfigure**: the sample scene (walk, wave and talk), a simple shirt and skirt, lighting a character, and a
-  photoreal render for people coming from Iray. These need the Layfigure add-on and Genesis 9 Starter Essentials (free
-  from DAZ), nothing else. The sample scene's spoken line also needs a Parley voice server; without one she stays quiet.
-- **Plain Blender modelling**: a study room, modelling basics, a kitchen piece by piece, and a character to rig,
-  sculpt and paint. These need no content library, and not Layfigure either.
+- **Layfigure**: the sample scene (walk, wave and talk), a simple shirt and skirt, lighting a character, a
+  photoreal render for people coming from Iray, Iray textures, and shots by mood (dim but not too dark, and others).
+  These need the Layfigure add-on and Genesis 9 Starter Essentials (free from DAZ), nothing else. The sample scene's
+  spoken line also needs a Parley voice server; without one she stays quiet.
+- **Plain Blender modelling**: a study room, modelling basics, physics and cloth, a kitchen piece by piece, and a
+  character to rig, sculpt and paint. These need no content library, and not Layfigure either.
 
 For the people following them: [Tutorials and the sample scene](docs/tutorials.md) and
 [Modelling tutorials](docs/modelling.md). This README covers the technical side.
@@ -26,8 +27,10 @@ installed and enabled in a throwaway profile, with `LAYFIGURE_LIBRARY` set to `~
 profile is not touched, and the throwaway one is deleted when Blender closes. `tools/try_in_blender.sh <zip>...` opens
 a session for zips you already have.
 
-The repository's Releases have the zip ready-built. To publish a new one, raise `version` in
-`layfigure_tutorials/blender_manifest.toml`: the pipeline releases it when that reaches `main`.
+The repository's Releases have the zip ready-built. A change to the add-on that reaches `main` is released by itself:
+if the version in `layfigure_tutorials/blender_manifest.toml` is already out, the pipeline commits the next patch version
+(`tools/next_version.sh`; 0.2.0 becomes 0.2.1) and publishes that, so pull before you go on working on `main`. For a
+bigger step, set `version` in the pull request. Changes to tests and docs alone release nothing.
 
 Install the zip from Blender: Preferences > Get Extensions > Install from Disk. It needs Blender 5.3 or newer (see
 Known limits).
@@ -275,6 +278,21 @@ Names such as `layfigure_uid` and `size.factor` are Layfigure's: its README expl
   (Skin)) on the figure's own body materials except nails, eyes, mouth, lashes and brows: nothing else changes the
   figure.
 
+- **Iray textures and shots by mood.** `studio_textures` puts test swatches beside her (`figure.SWATCHES`; leather,
+  metal, lacquer, lace), their maps drawn with numpy and saved by its Save the Maps button. A swatch or light of ours
+  remembers the page it was built for (`swatch_stage`), so going back or ahead builds it again as that page has it.
+  `studio_shots` is one table, `SHOTS`: each mood is a row of numbers for the same lights, every page builds them all
+  and switches off those the mood does not use, and the pages' text takes its numbers from the table. It has its own
+  camera (Shot Camera, framed from `FRAMES`). What stands in the picture (swatches, Shot Lamp) is hidden by the other
+  studio tutorials (`figure.put_away`), and `figure.hide_others` switches off every light not the tutorial's own. The
+  shots tutorial marks the scene (`studio_view`) when it changes Color Management; `figure.camera` then puts AgX and
+  Exposure 0 back for the others, and leaves settings the person made alone.
+- **Physics tutorials.** `physics_bodies` uses the scene's Rigid Body World (the person's, if there is one: its cache
+  and its Substeps and Iterations are only ever raised) and plays from frame 1. Its keyframe page builds all its
+  bodies again in one order, as the solver's result depends on it, and keys them itself: Blender's Bake to Keyframes
+  needs a window. In `physics_cloth` each page builds and plays only its own experiment; the flag's force fields have
+  a Max Distance, and `check()` makes sure they reach no other cloth of the tutorial.
+
 ## Tests
 
 ```
@@ -289,22 +307,22 @@ BLENDER_USER_CONFIG=... BLENDER_USER_SCRIPTS=... blender --factory-startup --pyt
 stand-in for one (the cloth and hair are not baked).
 
 `modelling_check` needs no library: for each modelling tutorial (or the ones named, by tutorial key or group: `room`,
-`basics`, `kitchen`, `character`) it runs every page's Do It for Me in order and the tutorial's `check()` on that
-result, then each page on its own and each twice in a row (the same result), then `final()` in a fresh scene. The
-on-its-own runs and `final()` start as in a new Blender session: the tutorial modules' `*_cache` dicts are cleared
+`basics`, `physics`, `kitchen`, `character`) it runs every page's Do It for Me in order and the tutorial's `check()`
+on that result, then each page on its own and each twice in a row (the same result), then `final()` in a fresh scene.
+The on-its-own runs and `final()` start as in a new Blender session: the tutorial modules' `*_cache` dicts are cleared
 (`tutorial_pages.forget`). It checks that a person's own object of the same name is kept, and that a copy of one of
 ours made as Shift + D makes it (its own data and its own copies of its actions, the materials shared: Blender's
 default Duplicate Data) is the person's and stays when the last page runs again. Then copies of our images are put in
-place of ours, only in the Image Texture and Environment Texture nodes of the tutorial's own materials, worlds and node
-groups and on its reference empties, wherever they hold ours; when one is in use, every page runs again as a round of
-its own (a copy of one of our materials would hold them too and hide a loss). Then come copies of every material, world
-and action of ours: a material copy in every slot of the tutorial's objects that holds ours, the world copy as the
-scene's world, an action copy on our objects, their data and their shape keys. Only the tutorial's own get copies: a
-copy on one of the person's would stay in use and hide a loss. Ours left unused are removed, as saving and reopening
-would, and every page runs again: each copy must stay the person's (never found by `kit.ours`, never removed) and
-still be in use or kept with a fake user. With `LAYFIGURE_TEST_OUT=dir` it renders each
-finished tutorial (Workbench), with `LAYFIGURE_TEST_PAGES=1` also after every page; `LAYFIGURE_TEST_FAST=1` only runs the
-pages in order and `check()`.
+place of ours, only in the Image Texture and Environment Texture nodes of the tutorial's own materials, worlds and
+node groups and on its reference empties, wherever they hold ours; when one is in use, every page runs again as a
+round of its own (a copy of one of our materials would hold them too and hide a loss). Then come copies of every
+material, world and action of ours: a material copy in every slot of the tutorial's objects that holds ours, the world
+copy as the scene's world, an action copy on our objects, their data and their shape keys. Only the tutorial's own get
+copies: a copy on one of the person's would stay in use and hide a loss. Ours left unused are removed, as saving and
+reopening would, and every page runs again: each copy must stay the person's (never found by `kit.ours`, never
+removed) and still be in use or kept with a fake user. With `LAYFIGURE_TEST_OUT=dir` it renders each finished tutorial
+(Workbench), with `LAYFIGURE_TEST_PAGES=1` also after every page; `LAYFIGURE_TEST_FAST=1` only runs the pages in order
+and `check()`.
 
 `tutorial_edges_check` needs no library either. It has one case for each fix to Do It for Me and the pages' buttons,
 driven through the pages, their buttons and checks (`-- CASE` runs the cases whose names start with it):
@@ -402,31 +420,37 @@ driven through the pages, their buttons and checks (`-- CASE` runs the cases who
 Its save buttons write into `LAYFIGURE_TEST_OUT` (by default a temporary folder, removed at the end), never
 `~/LayfigureTutorials`.
 
-`studio_check` does the same as `modelling_check` for the studio tutorials (`studio_light`, `studio_iray`; it needs
-Genesis 9 Starter Essentials in the library and prints SKIP without it), then runs each on a character of the person's
-own and checks that no other one is loaded. Then, with two characters in the study room (whose lights the lighting
-tutorial must switch off), it runs both tutorials on the second one selected, checking after each page that every piece
-was made for her and the lights point at her, then selects the first: each tutorial's last page moves every piece to
-her, each piece and the camera sitting in her frame where they sat in the second's (to 1 cm, turned the same way). Last
-come seven edge cases: from the dark page on, every other light is off (the study room's sun and window light, the Iray
-tutorial's ghost light), but a light of the person's with one of the tutorial's names stays on, and the Iray tutorial's
-depth-of-field and render pages switch the ghost light on again and name it, the render page after its own screen icon
-was switched off; with the Studio collection unticked after both tutorials, the lighting tutorial's last page ticks it
-again and still switches the ghost light in it off, naming both, and with Studio's camera icon off, each tutorial's last
-page switches it on again and names it, as the lighting tutorial's does for a collection of the person's that its key
-light was moved into, each `check()` passing; the study room's pages 6 to 9 and its `final()` light the room with its
-sun and window light again after the dark page, and name the ones they switched on again (page 6 builds its window light
+`studio_check` does the same as `modelling_check` for the studio tutorials (`studio_light`, `studio_iray`,
+`studio_textures`, `studio_shots`; it needs Genesis 9 Starter Essentials in the library and prints SKIP without it),
+then runs each on a character of the person's own and checks that no other one is loaded. Then, with two characters in
+the study room (whose lights the lighting tutorial must switch off), it runs every tutorial on the second one
+selected, checking after each page that every piece was made for her and the lights point at her, then selects the
+first: each tutorial's last page moves every piece to her, each piece and the camera sitting in her frame where they
+sat in the second's (to 1 cm, turned the same way). Last come the edge cases (name tutorials, `two_characters` or
+cases after `--` to run only those; to run parts at the same time, give each its own `LAYFIGURE_CACHE` folder): from
+the dark page on, every other light is off (the study room's sun and window light, the Iray tutorial's ghost light),
+but a light of the person's with one of the tutorial's names stays on, and the Iray tutorial's depth-of-field and
+render pages switch the ghost light on again and name it, the render page after its own screen icon was switched off;
+with the Studio collection unticked after both tutorials, the lighting tutorial's last page ticks it again and still
+switches the ghost light in it off, naming both, and with Studio's camera icon off, each tutorial's last page switches
+it on again and names it, as the lighting tutorial's does for a collection of the person's that its key light was
+moved into, each `check()` passing; the study room's pages 6 to 9 and its `final()` light the room with its sun and
+window light again after the dark page, and name the ones they switched on again (page 6 builds its window light
 again); Kat, loaded by Do It for Me, deleted, and a Genesis 9 loaded in her place, which gets her rig's name, moved,
 turned and selected: each tutorial's last page puts every piece round her where a build from scratch puts it, and the
 lights point at her (ids are given by hand, as Layfigure gives them in a window); Kat's skin preset paints her body,
 not her biggest mesh (shown with a plain preset in a library folder of its own); a copy the person made of the studio
 world is kept; and with the output on Video (FFmpeg, as the sample scene tutorial's render settings leave it), each
-tutorial's render page still works and sets Media Type Image and File Format PNG. Its renders are small Cycles pictures
-through the studio camera. Both share `tests/tutorial_pages.py`.
+tutorial's render page still works and sets Media Type Image and File Format PNG. The newer cases: swatches and the
+lamp are put away and come back; the shots tutorial's view settings are put back; the dim shots, rendered, are mostly
+dark with a bright part and the turned-down one is not; the textures pages are the same whichever came before; the
+framing buttons. Its renders are small Cycles pictures through the studio camera. Both share
+`tests/tutorial_pages.py`.
 
 `tutorial_undo_ui` opens a real window and checks that Do It for Me, and a page's own button, are one undo step each,
-also when they stop with an error partway: one Ctrl + Z takes back just what they did. It needs a real window: run it with `BLENDER_USER_CONFIG` /
-`BLENDER_USER_SCRIPTS` pointed at a throwaway folder so your own Blender profile is not touched.
+also when they stop with an error partway: one Ctrl + Z takes back just what they did. It needs a real window: run it
+with `BLENDER_USER_CONFIG` / `BLENDER_USER_SCRIPTS` pointed at a throwaway folder so your own Blender profile is not
+touched.
 
 `LAYFIGURE_LIBRARY` may hold several folders separated by `:`.
 

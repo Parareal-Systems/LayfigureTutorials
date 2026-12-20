@@ -1,7 +1,7 @@
 schema_version = "1.0.0"
 
 id = "layfigure_tutorials"
-version = "0.1.0"
+version = "0.2.0"
 name = "Layfigure Tutorials"
 tagline = "Step-by-step Layfigure and Blender modelling tutorials"
 maintainer = "Layfigure project"
