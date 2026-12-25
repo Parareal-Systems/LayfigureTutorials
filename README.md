@@ -5,8 +5,8 @@ A Blender 5.3 extension with step-by-step tutorials, each in a window of its own
 
 - **Layfigure**: the sample scene (walk, wave and talk), a simple shirt and skirt, lighting a character, a
   photoreal render for people coming from Iray, Iray textures, and shots by mood (dim but not too dark, and others).
-  These need the Layfigure add-on and Genesis 9 Starter Essentials (free from DAZ), nothing else. The sample scene's
-  spoken line also needs a Parley voice server; without one she stays quiet.
+  These need the [Layfigure](https://github.com/Parareal-Systems/Layfigure) add-on and Genesis 9 Starter Essentials (free from DAZ), nothing else. The sample scene's
+  spoken line also needs a [Parley](https://github.com/Parareal-Systems/Parley) voice server; without one she stays quiet.
 - **Plain Blender modelling**: a study room, modelling basics, physics and cloth, a kitchen piece by piece, and a
   character to rig, sculpt and paint. These need no content library, and not Layfigure either.
 
